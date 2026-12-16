@@ -1,0 +1,136 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/researcher
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.researcherartifactregistry.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/researcher")
+  (:iri-base "https://itonami.cloud/ns/researcher-artifact-registry#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :researcher-artifact-registry/ResearchArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/artifactTitle :researcher-artifact-registry/artifactType :researcher-artifact-registry/filePath :researcher-artifact-registry/language :researcher-artifact-registry/isPublished])
+    (:invariant "An artifact cannot be marked isPublished=true unless a linked GovernanceRecord has reviewStatus='approved'.")
+    (:meaning "Governs the state transitions of a ResearchArtifact from draft through review to published."))
+
+  (class :researcher-artifact-registry/ResearchDomain
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/domainName :researcher-artifact-registry/domainDescription :researcher-artifact-registry/priorityRank :researcher-artifact-registry/isActive])
+    (:invariant "Every ResearchArtifact must have at least one domainContainsArtifact link to a ResearchDomain where isActive=true.")
+    (:meaning "Ensures that every ResearchArtifact is associated with exactly one active ResearchDomain."))
+
+  (class :researcher-artifact-registry/ResearchFinding
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/findingStatement :researcher-artifact-registry/confidenceLevel :researcher-artifact-registry/isPeerReviewed :researcher-artifact-registry/discoveredAt])
+    (:invariant "A ResearchFinding must be linked to at least one ResearchArtifact via artifactYieldsFinding.")
+    (:meaning "Tracks the evidential chain from source artifacts to derived findings."))
+
+  (class :researcher-artifact-registry/Methodology
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/methodName :researcher-artifact-registry/methodDescription :researcher-artifact-registry/maturityLevel :researcher-artifact-registry/isReusable])
+    (:invariant "A Methodology with maturityLevel >= 4 and isReusable=true may be linked to artifacts in multiple ResearchDomains.")
+    (:meaning "Classifies methodologies by maturity level and reusability for cross-domain application."))
+
+  (class :researcher-artifact-registry/CollaborationThread
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/threadTitle :researcher-artifact-registry/threadSummary :researcher-artifact-registry/startedAt :researcher-artifact-registry/isResolved])
+    (:invariant "A CollaborationThread with isResolved=true must have at least one linked ResearchArtifact via threadReferencesArtifact.")
+    (:meaning "Manages the lifecycle of collaboration threads and ensures closure accountability."))
+
+  (class :researcher-artifact-registry/GovernanceRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :researcher-artifact-registry/entityId)
+    (:required [:researcher-artifact-registry/entityId :researcher-artifact-registry/reviewStatus :researcher-artifact-registry/reviewerNote :researcher-artifact-registry/reviewedAt :researcher-artifact-registry/isCompliant])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An audit or approval record tracking the lifecycle state of a research artifact."))
+
+  (relation :researcher-artifact-registry/domainContainsArtifact
+    (:from :researcher-artifact-registry/ResearchDomain)
+    (:to :researcher-artifact-registry/ResearchArtifact)
+    (:foreign-key :researcher-artifact-registry/entityId))
+
+  (relation :researcher-artifact-registry/artifactYieldsFinding
+    (:from :researcher-artifact-registry/ResearchArtifact)
+    (:to :researcher-artifact-registry/ResearchFinding)
+    (:foreign-key :researcher-artifact-registry/entityId))
+
+  (relation :researcher-artifact-registry/methodologyAppliedToArtifact
+    (:from :researcher-artifact-registry/Methodology)
+    (:to :researcher-artifact-registry/ResearchArtifact)
+    (:foreign-key :researcher-artifact-registry/entityId))
+
+  (relation :researcher-artifact-registry/threadReferencesArtifact
+    (:from :researcher-artifact-registry/CollaborationThread)
+    (:to :researcher-artifact-registry/ResearchArtifact)
+    (:foreign-key :researcher-artifact-registry/entityId))
+
+  (relation :researcher-artifact-registry/governanceCoversArtifact
+    (:from :researcher-artifact-registry/GovernanceRecord)
+    (:to :researcher-artifact-registry/ResearchArtifact)
+    (:foreign-key :researcher-artifact-registry/entityId))
+
+  (cross-relation :researcher-artifact-registry/researcherArtifactRegistryToRepositoryAnchor
+    (:from :researcher-artifact-registry/ResearchArtifact)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :researcher-artifact-registry/repositoryAnchorId))
+
+  (cross-relation :researcher-artifact-registry/researcherArtifactRegistryToCanonicalParent
+    (:from :researcher-artifact-registry/ResearchArtifact)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :researcher-artifact-registry/canonicalTargetId))
+
+  (action :researcher-artifact-registry/register-new-artifact
+    (:target :researcher-artifact-registry/ResearchArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new ResearchArtifact entry and links it to a ResearchDomain."))
+
+  (action :researcher-artifact-registry/promote-artifact-to-published
+    (:target :researcher-artifact-registry/ResearchArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Sets isPublished to true on a ResearchArtifact after governance approval."))
+
+  (action :researcher-artifact-registry/record-research-finding
+    (:target :researcher-artifact-registry/ResearchFinding)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Logs a new finding and links it to the originating ResearchArtifact."))
+
+  (action :researcher-artifact-registry/approve-governance-review
+    (:target :researcher-artifact-registry/GovernanceRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates reviewStatus to approved and sets isCompliant to true."))
+
+  (action :researcher-artifact-registry/close-collaboration-thread
+    (:target :researcher-artifact-registry/CollaborationThread)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a CollaborationThread as resolved and records the closure timestamp."))
+
+)
